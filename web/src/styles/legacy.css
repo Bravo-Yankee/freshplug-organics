@@ -426,6 +426,19 @@ body {
     object-fit: cover;
 }
 
+.customer-initials {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--cream);
+    color: var(--charcoal);
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
 .customer h4 {
     color: var(--charcoal);
     font-weight: 600;

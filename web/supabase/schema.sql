@@ -584,3 +584,33 @@ create policy "own newsletter select" on newsletter_subscribers for select using
 -- instead of failing — this is the same self-heal a repeat of Phase 2's
 -- trigger-installation gap would otherwise need again.
 create policy "own profile insert" on profiles for insert with check (auth.uid() = id);
+
+-- Phase 14 — testimonials (home page "What Our Customers Say")
+--
+-- Not idempotent, like the rest of this file: run only this block against
+-- a project that already has the Phase 1-13 blocks applied.
+--
+-- Replaces the three placeholder testimonials that used to be hard-coded in
+-- src/app/(marketing)/page.tsx. Rows are created unpublished by the WhatsApp
+-- approval workflow (n8n, service role) and flipped to is_published = true
+-- only when the owner replies APPROVE, which also records
+-- consent_confirmed_at (the owner confirms the customer agreed to be
+-- quoted). The home page hides the section while no published rows exist.
+create table testimonials (
+  id bigint generated always as identity primary key,
+  quote text not null,
+  name text not null,
+  role text not null default '',
+  photo_url text,
+  is_published boolean not null default false,
+  consent_confirmed_at timestamptz,
+  approval_msg_id text,
+  created_at timestamptz not null default now()
+);
+
+alter table testimonials enable row level security;
+
+create policy "public read published testimonials" on testimonials for select using (is_published = true or is_admin());
+create policy "admin testimonials insert" on testimonials for insert with check (is_admin());
+create policy "admin testimonials update" on testimonials for update using (is_admin()) with check (is_admin());
+create policy "admin testimonials delete" on testimonials for delete using (is_admin());
