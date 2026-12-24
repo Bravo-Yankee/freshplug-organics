@@ -1,30 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { NewsletterForm } from "@/components/newsletter/NewsletterForm";
+import { getTestimonials, initialsOf } from "@/lib/data/testimonials";
 
-const testimonials = [
-  {
-    quote:
-      "The freshest eggs I've ever tasted! You can really taste the difference that organic farming makes.",
-    name: "Sarah Johnson",
-    role: "Regular Customer",
-    image: "/assets/images/customer1.jpg",
-  },
-  {
-    quote:
-      "Excellent quality chicken and outstanding customer service. I won't buy poultry anywhere else!",
-    name: "Michael Chen",
-    role: "Local Restaurant Owner",
-    image: "/assets/images/customer2.jpg",
-  },
-  {
-    quote:
-      "Supporting Freshplug Organics means supporting sustainable farming. Their practices are exemplary.",
-    name: "Emma Wilson",
-    role: "Environmental Advocate",
-    image: "/assets/images/customer3.jpg",
-  },
-];
+// Testimonials come from Supabase now, so the page re-renders at most once a
+// minute (same ISR window as /blog and /gallery).
+export const revalidate = 60;
 
 const trustBadges = [
   { src: "/assets/images/organic-certified.svg", label: "Certified Organic" },
@@ -60,7 +41,8 @@ const featuredProducts = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const testimonials = await getTestimonials();
   return (
     <>
       <section id="home" className="hero">
@@ -125,31 +107,39 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="testimonials">
-        <div className="container">
-          <h2 className="section-title">What Our Customers Say</h2>
-          <div className="testimonials-grid">
-            {testimonials.map((testimonial) => (
-              <div className="testimonial" key={testimonial.name}>
-                <div className="stars">★★★★★</div>
-                <p>&ldquo;{testimonial.quote}&rdquo;</p>
-                <div className="customer">
-                  <Image
-                    src={testimonial.image}
-                    alt={testimonial.name}
-                    width={56}
-                    height={56}
-                  />
-                  <div>
-                    <h4>{testimonial.name}</h4>
-                    <span>{testimonial.role}</span>
+      {testimonials.length > 0 && (
+        <section className="testimonials">
+          <div className="container">
+            <h2 className="section-title">What Our Customers Say</h2>
+            <div className="testimonials-grid">
+              {testimonials.map((testimonial) => (
+                <div className="testimonial" key={testimonial.id}>
+                  <div className="stars">★★★★★</div>
+                  <p>&ldquo;{testimonial.quote}&rdquo;</p>
+                  <div className="customer">
+                    {testimonial.photoUrl ? (
+                      <Image
+                        src={testimonial.photoUrl}
+                        alt={testimonial.name}
+                        width={56}
+                        height={56}
+                      />
+                    ) : (
+                      <span className="customer-initials" aria-hidden="true">
+                        {initialsOf(testimonial.name)}
+                      </span>
+                    )}
+                    <div>
+                      <h4>{testimonial.name}</h4>
+                      {testimonial.role && <span>{testimonial.role}</span>}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="trust-badges">
         <div className="container">
